@@ -1,6 +1,5 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
 from streamlit_echarts import st_echarts
 from google import genai
 from google.genai.errors import APIError 
@@ -62,6 +61,10 @@ def get_historical_data(ticker):
         if data.empty:
             return pd.DataFrame()
             
+        # yfinance mengembalikan kolom bertingkat, ratakan dulu
+        if isinstance(data.columns, pd.MultiIndex):
+            data.columns = data.columns.get_level_values(0)
+            
         df = data[['Open', 'High', 'Low', 'Close', 'Volume']]
         df.index.name = 'Date'
         return df
@@ -72,27 +75,42 @@ def get_historical_data(ticker):
 @st.cache_data
 def get_snapshot_data(df_hist):
     if df_hist.empty or len(df_hist) < 2:
-        return {"price": 0, "change_val": 0, "change_percent": 0, "volume": 0, "pe_ratio": 0, "roe_ratio": 0}
+        return {"price": 0, "change_val": 0, "change_percent": 0, "volume": 0}
         
     try:
         latest_close = float(df_hist['Close'].iloc[-1])
         previous_close = float(df_hist['Close'].iloc[-2])
         latest_volume = float(df_hist['Volume'].iloc[-1])
     except:
-        return {"price": 0, "change_val": 0, "change_percent": 0, "volume": 0, "pe_ratio": 0, "roe_ratio": 0}
+        return {"price": 0, "change_val": 0, "change_percent": 0, "volume": 0}
     
     change_val = latest_close - previous_close
     change_percent = (change_val / previous_close) * 100 if previous_close != 0 else 0
-    
-    np.random.seed(int(latest_close)) 
     
     return {
         "price": latest_close, 
         "change_val": change_val, 
         "change_percent": change_percent, 
-        "volume": latest_volume, 
-        "pe_ratio": round(np.random.uniform(5, 30), 1), 
-        "roe_ratio": round(np.random.uniform(5, 20), 1)
+        "volume": latest_volume
+    }
+
+@st.cache_data(ttl=3600)
+def fetch_info(idx_ticker):
+    return yf.Ticker(idx_ticker).info
+
+def get_fundamentals(ticker):
+    idx_ticker = ticker if ticker.endswith(".JK") else f"{ticker}.JK"
+    try:
+        info = fetch_info(idx_ticker)
+    except Exception as e:
+        # Tidak ikut di-cache, jadi akan dicoba lagi
+        print(f"Gagal mengambil data fundamental {idx_ticker}: {e}")
+        info = {}
+    pe = info.get("trailingPE")
+    roe = info.get("returnOnEquity")
+    return {
+        "pe_ratio": f"{pe:.1f}x" if pe is not None else "N/A",
+        "roe_ratio": f"{roe * 100:.1f}%" if roe is not None else "N/A"
     }
 
 # --- FUNGSI VISUALISASI ---
@@ -237,6 +255,7 @@ if st.sidebar.button("🔍 Refresh Data Saham"):
 
 df_hist = get_historical_data(TICKER)
 snapshot = get_snapshot_data(df_hist)
+fundamentals = get_fundamentals(TICKER)
 
 st.sidebar.markdown("---")
 st.sidebar.subheader(f"📊 {TICKER} Snapshot")
@@ -257,8 +276,8 @@ tab1, tab2 = st.tabs(["📊 Teknikal (Chart)", "🤖 Fundamental (AI)"])
 with tab1:
     col1, col2, col3 = st.columns(3)
     col1.metric("Harga Terakhir", f"Rp {snapshot['price']:,.0f}", f"{snapshot['change_val']:+,.0f}")
-    col2.metric("P/E Ratio (Est)", f"{snapshot['pe_ratio']}x")
-    col3.metric("ROE (Est)", f"{snapshot['roe_ratio']}%")
+    col2.metric("P/E Ratio (TTM)", fundamentals['pe_ratio'])
+    col3.metric("ROE", fundamentals['roe_ratio'])
     
     st.markdown("### Pergerakan Harga & Volume")
     render_candlestick_chart(df_hist)
