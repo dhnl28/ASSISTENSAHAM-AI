@@ -1,0 +1,7 @@
+.env*
+.streamlit/
+config.py
+__pycache__/
+.venv/
+ai.py
+.devcontainer/

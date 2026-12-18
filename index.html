@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahamika • Asisten Saham BEI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#132c39;font:15px/1.55 system-ui,sans-serif}header{background:#102e3b;color:white}nav,main{max-width:1220px;margin:auto;padding:0 4%}nav,.row,form.search{display:flex;align-items:center;justify-content:space-between;gap:10px}nav{height:72px}strong{font-size:22px;letter-spacing:-1px}i{color:#64e1b6}small,label,footer{font-size:13px;color:#58707e}nav small{color:#c0d5de}main{padding-block:34px}h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,36px);letter-spacing:-1px}h2{font-size:20px}p{color:#526b79}button,input,textarea{font:inherit;border:1px solid #d5dfe3;border-radius:9px;padding:10px 14px;background:white;color:inherit}button{cursor:pointer;font-weight:600}button:hover{border-color:#008567}.primary{background:#00775f;color:white;border-color:transparent}button:disabled{opacity:.6}input[name=code]{width:115px;text-transform:uppercase;font-weight:bold}.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:20px;margin:25px 0;align-items:start}section{background:white;border:1px solid #dfe6ea;border-radius:18px;padding:24px;min-width:0;box-shadow:0 4px 14px #16314104}.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;border-top:1px solid #e6edef;padding-top:17px}.metrics b{display:block;font-size:17px}.tabs button,.chips button{padding:5px 9px;font-size:13px;margin:3px 0}.active,.chips button{background:#e4f6ef;color:#006951;border-color:transparent}#chart{height:305px;margin:10px 0}textarea,input[type=file],#ask .primary{width:100%;margin:6px 0 10px}textarea{resize:vertical}label{display:block;margin-top:15px;font-weight:600}#ask small{display:block;margin-bottom:14px}#result{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.72}#result:not(:empty){padding-top:16px;border-top:1px solid #dfebea;margin-top:12px}#price{font-size:28px}#status{display:block;margin:8px 0}footer{text-align:center}.chips{margin-bottom:10px} @media(max-width:850px){.grid{grid-template-columns:1fr}.intro{align-items:start;flex-direction:column}section{padding:16px}main{padding-block:20px}#chart{height:245px}.search{width:100%}.search input{flex:1}nav small{font-size:11px}}
+</style>
+<header><nav><strong><i>▂▅▇</i> &nbsp;Sahamika</strong><small>Asisten saham Indonesia</small></nav></header>
+<main>
+<div class="row intro"><div><h1>Analisis saham BEI</h1><p>Pantau pergerakan harga dan pelajari laporan emiten.</p></div>
+<form class="search" id="search"><input name="code" aria-label="Kode emiten" required pattern="[a-zA-Z]{4}" maxlength="4" value="BBCA"><button class="primary">Lihat saham</button></form></div>
+<div class="grid"><section><div class="row"><h2 id="ticker">BBCA.JK</h2><div class="tabs"><button>1B</button> <button>3B</button> <button class="active">6B</button></div></div>
+<b id="price">—</b> &nbsp; <b id="delta"></b>
+<small id="status" role="status"></small><div id="chart" aria-label="Grafik candlestick harga harian"></div>
+<div class="metrics"><div><small>Volume (lembar)</small><b id="vol">—</b></div><div><small>Kapitalisasi pasar</small><b id="cap">—</b></div><div><small>P/E (TTM)</small><b id="pe">—</b></div><div><small>ROE</small><b id="roe">—</b></div></div></section>
+<section><h2>✧ &nbsp;Tanya AI</h2><p id="context"></p>
+<form id="ask"><label for="q">Pertanyaan atau data keuangan</label>
+<textarea id="q" name="q" rows="5" maxlength="4000" placeholder="Misalnya, apa arti ROE tinggi jika utang juga naik?"></textarea>
+<div class="chips"><button type="button">Tren harga</button> <button type="button">Baca rasio</button> <button type="button">Risiko usaha</button></div>
+<label for="report">Laporan keuangan (opsional)</label><input type="file" id="report" name="report" accept=".pdf,.txt,.docx">
+<small>Maks. 3 MB • PDF teks (8 halaman awal), DOCX, TXT. Pertanyaan dan hingga 14.000 karakter laporan dikirim ke OpenRouter dan penyedia model. Gunakan data publik saja.</small>
+<button class="primary" id="send">Analisis dengan AI &nbsp; →</button></form>
+<div role="status" id="result"></div></section></div>
+<footer>Data harian dari Yahoo Finance dapat tertunda. Analisis AI untuk edukasi, bukan rekomendasi transaksi.<br>Dhanil Surya Prawira · Pengantar Big Data</footer></main>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
+<script>
+const el=id=>document.getElementById(id), put=(id,v)=>el(id).textContent=v, fmt=n=>n.toLocaleString('id-ID',{maximumFractionDigits:2});
+let graph=window.echarts?.init(el('chart')), rows=[], period=126,code='',version=0;
+window.addEventListener('resize',()=>graph?.resize());
+function draw(){
+ if(!graph){put('chart','Grafik gagal dimuat. Periksa koneksi internet.');return}
+ let r=rows.slice(-period);
+ graph.setOption({animation:false,grid:{left:8,right:12,top:12,bottom:14,containLabel:true},tooltip:{trigger:'axis'},xAxis:{type:'category',data:r.map(a=>a[0]),axisLabel:{formatter:s=>s.slice(5)}},yAxis:{scale:true,position:'right',splitLine:{lineStyle:{color:'#edf1f4'}}},series:[{name:code,type:'candlestick',data:r.map(a=>a.slice(1,5)),itemStyle:{color:'#079676',borderColor:'#079676',color0:'#df5660',borderColor0:'#df5660'}}]},true);
+}
+document.querySelectorAll('.tabs button').forEach((btn,i)=>btn.onclick=()=>{period=[21,63,126][i];document.querySelector('.active').classList.remove('active');btn.classList.add('active');if(rows.length)draw()});
+document.querySelectorAll('.chips button').forEach((btn,i)=>btn.onclick=()=>el('q').value=['Jelaskan tren harga dan volume dari data yang tersedia.','Jelaskan P/E dan ROE emiten ini serta keterbatasannya.','Apa risiko yang perlu diperiksa dari laporan keuangan emiten ini?'][i]);
+async function load(e){
+ e?.preventDefault();let n=++version;code=el('search').elements.code.value.toUpperCase();
+ put('ticker',code+'.JK');put('context','Emiten aktif · '+code);rows=[];graph?.clear();put('result','');put('delta','');el('send').disabled=false;
+ for(let id of ['price','vol','cap','roe','pe'])put(id,'—');
+ put('status','Memuat data harian…');el('chart').hidden=false;graph?.resize();
+ try{
+ let d=await (await fetch('/api/market?code='+encodeURIComponent(code))).json();if(n!==version)return;
+ if(d.error)throw Error(d.error);rows=d.rows;let [date,,close,,,volume]=rows.at(-1),pct=(close/rows.at(-2)[2]-1)*100;
+ put('price','Rp '+fmt(close));put('delta',(pct>0?'+':'')+fmt(pct)+'%');el('delta').style.color=pct<0?'#c6414d':'#00775f';
+ put('status','Penutupan '+date+' · Perubahan harian');put('vol',fmt(volume));
+ if(d.pe!=null)put('pe',fmt(d.pe)+'×');if(d.roe!=null)put('roe',fmt(d.roe*100)+'%');if(d.cap)put('cap','Rp '+fmt(d.cap/1e12)+' T');draw()
+ }catch(err){if(n===version){put('status',err.message);el('chart').hidden=true}}
+}
+el('search').onsubmit=load;load();
+el('ask').onsubmit=async e=>{
+ e.preventDefault();let data=new FormData(e.target),n=version;
+ if(data.get('report').size>3000000)return put('result','Ukuran file melebihi 3 MB.');
+ if(!data.get('q').trim()&&!data.get('report').size)return put('result','Tulis pertanyaan atau pilih laporan.');
+ data.set('code',code);data.set('prices',rows.length?'1':'0');el('send').disabled=true;put('result','Menunggu analisis OpenRouter…');
+ try{let d=await (await fetch('/api/chat',{method:'POST',body:data})).json();if(n===version)put('result',d.error||((d.source?'Harga per '+d.source:'Tanpa data pasar otomatis')+'\n\n'+d.answer))}
+ catch{if(n===version)put('result','Permintaan gagal. Coba lagi nanti.')}finally{if(n===version)el('send').disabled=false}
+}
+</script></html>
