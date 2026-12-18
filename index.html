@@ -51,8 +51,8 @@ el('ask').onsubmit=async e=>{
  e.preventDefault();let data=new FormData(e.target),n=version;
  if(data.get('report').size>3000000)return put('result','Ukuran file melebihi 3 MB.');
  if(!data.get('q').trim()&&!data.get('report').size)return put('result','Tulis pertanyaan atau pilih laporan.');
- data.set('code',code);data.set('prices',rows.length?'1':'0');el('send').disabled=true;put('result','Menunggu analisis OpenRouter…');
+ data.set('code',code);data.set('prices',rows.length?'1':'0');el('send').disabled=true;put('result','Menunggu analisis OpenRouter…');let waitMsg=setTimeout(()=>{if(n===version)put('result','Model masih memproses. Jika gagal, aplikasi otomatis mencoba sekali lagi.')},15000);
  try{let d=await (await fetch('/api/chat',{method:'POST',body:data})).json();if(n===version)put('result',d.error||((d.source?'Harga per '+d.source:'Tanpa data pasar otomatis')+'\n\n'+d.answer))}
- catch{if(n===version)put('result','Permintaan gagal. Coba lagi nanti.')}finally{if(n===version)el('send').disabled=false}
+ catch{if(n===version)put('result','Permintaan gagal. Coba lagi nanti.')}finally{clearTimeout(waitMsg);if(n===version)el('send').disabled=false}
 }
 </script></html>
